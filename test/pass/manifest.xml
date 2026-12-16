@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
+    <iq:application id="067c7eb9-0333-4b4d-8a2c-b01d6603f16c" type="watch-app" name="@Strings.AppName" entry="SmokeApp" minApiLevel="1.0.0">
+        <iq:products>
+            <iq:product id="fenix7"/>
+        </iq:products>
+        <iq:permissions/>
+        <iq:languages/>
+        <iq:barrels/>
+    </iq:application>
+</iq:manifest>

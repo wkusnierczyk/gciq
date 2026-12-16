@@ -1,0 +1,71 @@
+# Lints the recipe and builds the image without pushing it, then checks that it starts and
+# that neither its layers nor its build hold any of Garmin's files. No Garmin credentials here: the
+# tests that run apps in the simulator need Garmin's SDK, devices and fonts, which this repository
+# never holds or downloads.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+# a newer push to a pull request cancels its older run; each push to main has a group of its own
+# (its commit), so none is cancelled or left waiting
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  SHELLCHECK: koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149
+  HADOLINT: hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d
+  ACTIONLINT: rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: shellcheck
+        run: git ls-files -z '*.sh' | xargs -0 docker run --rm -v "$PWD:/mnt" -w /mnt "$SHELLCHECK"
+
+      - name: hadolint
+        run: docker run --rm -v "$PWD:/mnt" -w /mnt "$HADOLINT" hadolint Dockerfile
+
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo" -w /repo "$ACTIONLINT" -color
+
+  build:
+    name: Build and check the image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      IMAGE: gciq:ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # built with the default docker driver straight into the runner's Docker, never pushed
+      - name: Build the image
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: ${{ env.IMAGE }}
+
+      # the image as built (its id), every layer of it, and the Dockerfile's build steps
+      - name: Check the image
+        env:
+          IMAGE_ID: ${{ steps.build.outputs.imageid }}
+        run: .github/scripts/check-image.sh "$IMAGE_ID" Dockerfile

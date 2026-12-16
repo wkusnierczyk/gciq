@@ -1,0 +1,10 @@
+ConnectIQ Tester
+Copyright 2026 Waclaw Kusnierczyk
+
+This product is derived from matco/connectiq-tester
+(https://github.com/matco/connectiq-tester), by Matthieu Corageoud, released
+into the public domain under the Unlicense.
+
+The Connect IQ SDK, the device definitions and the device fonts are the
+property of Garmin. They are not part of this repository and are not covered
+by its licence.

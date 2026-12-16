@@ -1,0 +1,253 @@
+# Publishes the image on a version tag (v1.2.3, or v1.2.3-rc.1 for a pre-release).
+#
+# - `release`, one run per tag: builds the image once, checks that image as CI does, pushes that
+#   same image to Docker Hub and GHCR as <version> (1.2.3), and then creates the GitHub Release
+#   for the tag (a pre-release for a pre-release tag), with notes generated from the changes.
+# - `latest`, then, one run at a time: finds the highest stable version among the tags (valid
+#   SemVer, no pre-release), and when its image is published, points `latest` at that very image
+#   in both registries and syncs the Docker Hub description from that version's README. It looks
+#   afresh each time, so whichever run comes last leaves `latest` on the highest version, however
+#   the releases overlap; a fix to an older line or a pre-release never takes it.
+#
+# Set up once, before the first release (.github/RELEASING.md): the `release` environment, with the
+# owner as required reviewer and deployments limited to `v*` tags; in it, the secret
+# DOCKERHUB_TOKEN (a Docker Hub access token with read, write and delete scope: the description
+# sync needs it) and the variable DOCKERHUB_USERNAME. GITHUB_TOKEN pushes to GHCR; after the first
+# push, the GHCR package's visibility is set to public by hand.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: gciq
+  # a version tag, and a stable one: one definition for both jobs
+  VERSION_TAG: '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+  STABLE_TAG: '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+
+jobs:
+  release:
+    name: Publish the image
+    # only on the repository itself, never on a fork that pushes a tag
+    if: github.repository == 'wkusnierczyk/gciq'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: release
+    # each tag its own group: no release waits behind, or is dropped for, another
+    concurrency:
+      group: release-${{ github.ref_name }}
+      cancel-in-progress: false
+    # contents: write for the GitHub Release, here only
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - name: Refuse a tag that is not a version
+        env:
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+        run: |
+          if [[ -z $DOCKERHUB_USERNAME ]]; then
+            echo "::error::the variable DOCKERHUB_USERNAME is not set (.github/RELEASING.md)"
+            exit 1
+          fi
+          if [[ ! $GITHUB_REF_NAME =~ $VERSION_TAG ]]; then
+            echo "::error::$GITHUB_REF_NAME is not a version tag (v<major>.<minor>.<patch>[-<pre-release>])"
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # the version tags (never latest: the next job sets it) and the OCI labels; the source label
+      # links the GHCR package to this repository
+      - name: Image tags and labels
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302  # v6.2.0
+        with:
+          images: |
+            docker.io/${{ vars.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}
+            ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=semver,pattern={{version}}
+          flavor: |
+            latest=false
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+
+      # the one build: with the default docker driver, straight into the runner's Docker under
+      # every tag; the image checked and pushed below is this one, never rebuilt
+      - name: Build the image
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Check the image
+        env:
+          IMAGE_ID: ${{ steps.build.outputs.imageid }}
+        run: .github/scripts/check-image.sh "$IMAGE_ID" Dockerfile
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # each tag must still name the checked image before it is pushed
+      - name: Push the checked image under its version
+        env:
+          IMAGE_ID: ${{ steps.build.outputs.imageid }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          if [[ -z $TAGS ]]; then
+            echo "::error::no tags for $GITHUB_REF_NAME"
+            exit 1
+          fi
+          while IFS= read -r tag; do
+            [[ -n $tag ]] || continue
+            id=$(docker image inspect --format '{{.Id}}' "$tag")
+            if [[ $id != "$IMAGE_ID" ]]; then
+              echo "::error::$tag is $id, not the checked image $IMAGE_ID"
+              exit 1
+            fi
+          done <<< "$TAGS"
+          while IFS= read -r tag; do
+            [[ -n $tag ]] || continue
+            docker push "$tag"
+          done <<< "$TAGS"
+
+      # once both registries have the image; a re-run leaves an existing release as it is
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "the release $GITHUB_REF_NAME exists already"
+            exit 0
+          fi
+          prerelease=()
+          if [[ $GITHUB_REF_NAME == *-* ]]; then prerelease=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$GITHUB_REF_NAME" --generate-notes "${prerelease[@]}"
+
+  latest:
+    name: Point latest at the highest version
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    # one at a time, none cancelled while running; a waiting run may give way to a newer one,
+    # which looks afresh and so does its work
+    concurrency:
+      group: release-latest
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: write
+    env:
+      DOCKERHUB_IMAGE: docker.io/${{ vars.DOCKERHUB_USERNAME }}/gciq
+      GHCR_IMAGE: ghcr.io/${{ github.repository_owner }}/gciq
+    steps:
+      # every tag, to find the highest stable version
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # the highest valid stable tag, and whether its image is in both registries yet (if not, its
+      # own release run sets latest when it is done)
+      - name: Find the highest published version
+        id: highest
+        run: |
+          highest=$(git tag --list 'v*' | { grep -E -e "$STABLE_TAG" || true; } | sort -V | sed -n '$p')
+          if [[ -z $highest ]]; then
+            echo "no stable version yet: latest is left as it is"
+            echo "promote=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          version=${highest#v}
+          for image in "$DOCKERHUB_IMAGE" "$GHCR_IMAGE"; do
+            if ! docker buildx imagetools inspect "$image:$version" > /dev/null 2>&1; then
+              echo "$image:$version is not published yet: its own run sets latest"
+              echo "promote=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "highest version: $version"
+          { echo "promote=true"; echo "tag=$highest"; echo "version=$version"; } >> "$GITHUB_OUTPUT"
+
+      # latest is the very image of that version, copied by digest within each registry
+      - name: Point latest at it
+        if: steps.highest.outputs.promote == 'true'
+        env:
+          VERSION: ${{ steps.highest.outputs.version }}
+        run: |
+          for image in "$DOCKERHUB_IMAGE" "$GHCR_IMAGE"; do
+            docker buildx imagetools create --tag "$image:latest" "$image:$VERSION"
+          done
+
+      - name: Take that version's README
+        if: steps.highest.outputs.promote == 'true'
+        env:
+          TAG: ${{ steps.highest.outputs.tag }}
+        run: git checkout -q "$TAG"
+
+      # Docker Hub truncates the short description at 100 bytes and the README at 25000
+      # (peter-evans/dockerhub-description, src/dockerhub-helper.ts and src/readme-helper.ts)
+      - name: Check the description's lengths
+        if: steps.highest.outputs.promote == 'true'
+        env:
+          DESCRIPTION: ${{ github.event.repository.description }}
+        run: |
+          bytes=$(printf '%s' "$DESCRIPTION" | wc -c)
+          if (( bytes > 100 )); then
+            echo "::warning::the repository's description is $bytes bytes; Docker Hub keeps 100"
+          fi
+          bytes=$(wc -c < README.md)
+          if (( bytes > 25000 )); then
+            echo "::warning::README.md is $bytes bytes; Docker Hub keeps 25000"
+          fi
+
+      - name: Sync the Docker Hub description from the README
+        if: steps.highest.outputs.promote == 'true'
+        uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa  # v5.0.0
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: ${{ vars.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}
+          short-description: ${{ github.event.repository.description }}
+          readme-filepath: ./README.md
+          enable-url-completion: true
