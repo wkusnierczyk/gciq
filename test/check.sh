@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The local checks of the image: lint the scripts and the Dockerfile, build the image for
 # linux/amd64 from the Dockerfile's defaults, tagged locally as gciq:check (the script never pushes
-# it), and check it: no layer holds Garmin files and its build downloads none; its entrypoint
+# it), and check it: no layer holds Garmin files and its build downloads none; a user other than
+# root can read connect-iq-sdk-manager's licence and notices and run it; its entrypoint
 # refuses to start, with no network, when Garmin's files are missing and it may not fetch them (no
 # agreement, no login, a macOS SDK Manager folder, a read-only cache, no manifest); the Garmin
 # login never reaches the tester; and on a fresh cache, stand-in tools fetch an SDK, a device and its
@@ -43,6 +44,7 @@ fi
 prepare
 build_runtime
 check_garmin_free
+check_docs_readable
 check_refusals
 check_login_hidden
 check_runs_with_what_it_has

@@ -1,7 +1,9 @@
-# Lints the recipe and builds the image without pushing it, then checks that it starts and
-# that neither its layers nor its build hold any of Garmin's files. No Garmin credentials here: the
-# tests that run apps in the simulator need Garmin's SDK, devices and fonts, which this repository
-# never holds or downloads.
+# Lints the recipe and builds the image without pushing it, then checks that it starts, that any
+# user can read connect-iq-sdk-manager's licence and notices, and that neither its layers nor its
+# build hold any of Garmin's files, and scans it for vulnerabilities: it fails on a critical or high
+# one that has a fix and reports every finding in the job's summary. No Garmin credentials here:
+# the tests that run apps in the simulator need Garmin's SDK, devices and fonts, which this
+# repository never holds or downloads.
 name: CI
 
 on:
@@ -69,3 +71,10 @@ jobs:
         env:
           IMAGE_ID: ${{ steps.build.outputs.imageid }}
         run: .github/scripts/check-image.sh "$IMAGE_ID" Dockerfile
+
+      # Trivy: fails on a critical or high vulnerability that has a fix, reports every finding in the
+      # job's summary
+      - name: Scan the image for vulnerabilities
+        env:
+          IMAGE_ID: ${{ steps.build.outputs.imageid }}
+        run: .github/scripts/scan-image.sh "$IMAGE_ID"

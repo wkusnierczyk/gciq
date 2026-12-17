@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/wkusnierczyk/gciq/main/logo/gciq-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/wkusnierczyk/gciq/main/logo/gciq.svg">
+    <img src="https://raw.githubusercontent.com/wkusnierczyk/gciq/main/logo/gciq-auto.svg" alt="gciq logo" width="160">
+  </picture>
+</p>
+
 # gciq
 
 [![build](https://img.shields.io/github/actions/workflow/status/wkusnierczyk/gciq/ci.yml?branch=main&label=build)](https://github.com/wkusnierczyk/gciq/actions/workflows/ci.yml)
@@ -308,12 +316,17 @@ have it). The build fails on any platform but `linux/amd64`:
 docker build --platform linux/amd64 -t gciq .
 ```
 
-Besides Ubuntu's packages, the build downloads only `connect-iq-sdk-manager` (a pinned release,
-checked against its SHA-256), and nothing of Garmin's.
+Besides Ubuntu's packages, with noble's updates, the build downloads only what builds
+`connect-iq-sdk-manager`: a Go image, pinned by digest, the tool's source at its release tag,
+checked against the tag's commit, and the Go modules it is built from, checked against Go's
+checksum database. It builds the tool from that source with a current Go and current
+`golang.org/x/net`, `golang.org/x/text` and `golang.org/x/sys`, as the release's own binary carries
+vulnerabilities fixed since. It downloads nothing of Garmin's.
 
 `test/check.sh` lints the scripts and the `Dockerfile` (`shellcheck` and `hadolint`, from pinned
 images), builds the image locally as `gciq:check`, never pushing it, and checks it with no Garmin
-files: no layer of the image holds any, and its build downloads none; it refuses to start, without
+files: no layer of the image holds any, and its build downloads none; any user can read
+`connect-iq-sdk-manager`'s licence and notices; it refuses to start, without
 network, when files are missing and may not be fetched; a login given in files never reaches the
 tester's environment or any other process's; it runs the tests with a warning when only fonts are
 missing; and a container stopped during a download leaves no token and no staging folder. It stops
@@ -343,6 +356,14 @@ GARMIN_SDK_MANAGER_DIR="$HOME/gciq-cache/ConnectIQ" test/check.sh
 
 The folder is the cache's `ConnectIQ`, not the cache itself.
 
+CI also scans the image for vulnerabilities with Trivy (`.github/scripts/scan-image.sh`, which needs
+Docker and `jq`): it fails on a critical or high one that has a fix, and lists every finding in the
+job's summary. A release is scanned the same way before it is pushed. To scan an image locally:
+
+```sh
+.github/scripts/scan-image.sh gciq:check
+```
+
 ## Licence
 
 The recipe (the `Dockerfile`, the scripts and the checks) is under the Apache License 2.0: see
@@ -351,8 +372,9 @@ The recipe (the `Dockerfile`, the scripts and the checks) is under the Apache Li
 released into the public domain under the Unlicense.
 
 The image carries [`connect-iq-sdk-manager`](https://github.com/lindell/connect-iq-sdk-manager-cli),
-under the Apache License 2.0. Its licence, its readme and the licences of the Go modules it is
-built from (MIT, BSD, Apache 2.0, and MPL 2.0) are in the image under
+under the Apache License 2.0, built from its source (see
+[Building it yourself](#building-it-yourself)). Its licence, its readme and the licences of the Go
+modules it is built from (MIT, BSD, Apache 2.0, and MPL 2.0) are in the image under
 `/usr/share/doc/connect-iq-sdk-manager-cli`; the notices are also in
 [`third-party/`](third-party/).
 
@@ -361,6 +383,10 @@ The image is built on Ubuntu and carries Ubuntu's packages, each under its own l
 
 The Connect IQ SDK, the device definitions and the fonts are Garmin's property, under Garmin's
 terms. They are not in this repository nor in the image, and the Apache licence does not cover them.
+
+The logo, in [`logo/`](logo/), is under the Apache License 2.0 too. The text of the banner
+(`logo/social-preview.svg`) is drawn as outlines of Space Grotesk, Inter and JetBrains Mono, each
+under the SIL Open Font License 1.1; no font file is included.
 
 ## Contributing
 

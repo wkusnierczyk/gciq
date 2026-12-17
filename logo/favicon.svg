@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="32" height="32">
+  <style>
+    .case { fill: #17202B; }
+    .face { fill: #FFFFFF; stroke: #17202B; }
+    .tick { stroke: #1F9D63; }
+    .hub { fill: #1F9D63; }
+    @media (prefers-color-scheme: dark) {
+      .case { fill: #E9EDF0; }
+      .face { fill: #17202B; stroke: #E9EDF0; }
+      .tick { stroke: #3DDC97; }
+      .hub { fill: #3DDC97; }
+    }
+  </style>
+  <rect class="case" x="88" y="43" width="10" height="14" rx="3" transform="rotate(-30 47 50)"/>
+  <rect class="case" x="88" y="43" width="10" height="14" rx="3" transform="rotate(30 47 50)"/>
+  <circle class="face" cx="47" cy="50" r="39" stroke-width="10"/>
+  <path class="tick" d="M31 38 L47 54 L64 33" fill="none" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle class="hub" cx="47" cy="54" r="7.5"/>
+</svg>

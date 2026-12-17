@@ -1,8 +1,9 @@
 # Publishes the image on a version tag (v1.2.3, or v1.2.3-rc.1 for a pre-release).
 #
-# - `release`, one run per tag: builds the image once, checks that image as CI does, pushes that
-#   same image to Docker Hub and GHCR as <version> (1.2.3), and then creates the GitHub Release
-#   for the tag (a pre-release for a pre-release tag), with notes generated from the changes.
+# - `release`, one run per tag: builds the image once, checks and scans that image as CI does (a
+#   critical or high vulnerability that has a fix stops the release), pushes that same image to
+#   Docker Hub and GHCR as <version> (1.2.3), and then creates the GitHub Release for the tag (a
+#   pre-release for a pre-release tag), with notes generated from the changes.
 # - `latest`, then, one run at a time: finds the highest stable version among the tags (valid
 #   SemVer, no pre-release), and when its image is published, points `latest` at that very image
 #   in both registries and syncs the Docker Hub description from that version's README. It looks
@@ -97,6 +98,12 @@ jobs:
         env:
           IMAGE_ID: ${{ steps.build.outputs.imageid }}
         run: .github/scripts/check-image.sh "$IMAGE_ID" Dockerfile
+
+      # before any push: a vulnerability found since the commit was checked stops the release too
+      - name: Scan the image for vulnerabilities
+        env:
+          IMAGE_ID: ${{ steps.build.outputs.imageid }}
+        run: .github/scripts/scan-image.sh "$IMAGE_ID"
 
       - name: Log in to Docker Hub
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0

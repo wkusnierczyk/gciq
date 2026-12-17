@@ -2,13 +2,17 @@ Third-party notices for connect-iq-sdk-manager-cli 0.8.4
 (https://github.com/lindell/connect-iq-sdk-manager-cli, Apache-2.0; its own licence is LICENSE,
 beside this file)
 
-The connect-iq-sdk-manager binary is statically linked and includes the Go modules below. This
-list and the texts were collected at tag v0.8.4 for linux/amd64 with go-licenses v2.0.1
-(github.com/google/go-licenses), in golang:1.25.5-bookworm:
+The connect-iq-sdk-manager binary is statically linked and includes the Go modules below. It is
+built from source at tag v0.8.4 (commit ed5d91fbacc05ad561aa448640a539a73b6c6ace) with Go 1.27.5,
+after golang.org/x/net, golang.org/x/text and golang.org/x/sys are raised to current versions for
+their security fixes; the other modules are the tag's own. This list and the texts were collected
+from that same tree for linux/amd64 with go-licenses v2.0.1 (github.com/google/go-licenses), in
+golang:1.27.5-trixie:
+  go get golang.org/x/net@v0.65.0 golang.org/x/text@v0.45.0 golang.org/x/sys@v0.51.0
   go-licenses report . --ignore github.com/lindell/connect-iq-sdk-manager-cli
   go-licenses save . --ignore github.com/lindell/connect-iq-sdk-manager-cli
 The binary also includes the Go standard library and runtime, under the Go project's BSD-3-Clause
-licence, whose text is the first below (taken from golang:1.25.5-bookworm, /usr/local/go/LICENSE).
+licence, whose text is the first below (taken from golang:1.27.5-trixie, /usr/local/go/LICENSE).
 
 github.com/hashicorp/hcl v1.0.0 is under the Mozilla Public License 2.0: its source code is
 available at https://github.com/hashicorp/hcl/tree/v1.0.0.
@@ -34,9 +38,9 @@ Module, licence, source of the licence text:
   github.com/spf13/pflag  BSD-3-Clause  https://github.com/spf13/pflag/blob/v1.0.5/LICENSE
   github.com/spf13/viper  MIT  https://github.com/spf13/viper/blob/v1.16.0/LICENSE
   github.com/subosito/gotenv  MIT  https://github.com/subosito/gotenv/blob/v1.4.2/LICENSE
-  golang.org/x/net/html  BSD-3-Clause  https://cs.opensource.google/go/x/net/+/v0.11.0:LICENSE
-  golang.org/x/sys/unix  BSD-3-Clause  https://cs.opensource.google/go/x/sys/+/v0.10.0:LICENSE
-  golang.org/x/text  BSD-3-Clause  https://cs.opensource.google/go/x/text/+/v0.10.0:LICENSE
+  golang.org/x/net/html  BSD-3-Clause  https://cs.opensource.google/go/x/net/+/v0.65.0:LICENSE
+  golang.org/x/sys/unix  BSD-3-Clause  https://cs.opensource.google/go/x/sys/+/v0.51.0:LICENSE
+  golang.org/x/text  BSD-3-Clause  https://cs.opensource.google/go/x/text/+/v0.45.0:LICENSE
   gopkg.in/ini.v1  Apache-2.0  https://github.com/go-ini/ini/blob/v1.67.0/LICENSE
   gopkg.in/yaml.v3  MIT  https://github.com/go-yaml/yaml/blob/v3.0.1/LICENSE
 
@@ -1241,7 +1245,7 @@ THE SOFTWARE.
 golang.org/x/net/html (BSD-3-Clause): LICENSE
 ====================================================================================================
 
-Copyright (c) 2009 The Go Authors. All rights reserved.
+Copyright 2009 The Go Authors.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -1253,7 +1257,7 @@ notice, this list of conditions and the following disclaimer.
 copyright notice, this list of conditions and the following disclaimer
 in the documentation and/or other materials provided with the
 distribution.
-   * Neither the name of Google Inc. nor the names of its
+   * Neither the name of Google LLC nor the names of its
 contributors may be used to endorse or promote products derived from
 this software without specific prior written permission.
 
@@ -1273,7 +1277,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 golang.org/x/sys/unix (BSD-3-Clause): LICENSE
 ====================================================================================================
 
-Copyright (c) 2009 The Go Authors. All rights reserved.
+Copyright 2009 The Go Authors.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -1285,7 +1289,7 @@ notice, this list of conditions and the following disclaimer.
 copyright notice, this list of conditions and the following disclaimer
 in the documentation and/or other materials provided with the
 distribution.
-   * Neither the name of Google Inc. nor the names of its
+   * Neither the name of Google LLC nor the names of its
 contributors may be used to endorse or promote products derived from
 this software without specific prior written permission.
 
@@ -1305,7 +1309,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 golang.org/x/text (BSD-3-Clause): LICENSE
 ====================================================================================================
 
-Copyright (c) 2009 The Go Authors. All rights reserved.
+Copyright 2009 The Go Authors.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -1317,7 +1321,7 @@ notice, this list of conditions and the following disclaimer.
 copyright notice, this list of conditions and the following disclaimer
 in the documentation and/or other materials provided with the
 distribution.
-   * Neither the name of Google Inc. nor the names of its
+   * Neither the name of Google LLC nor the names of its
 contributors may be used to endorse or promote products derived from
 this software without specific prior written permission.
 

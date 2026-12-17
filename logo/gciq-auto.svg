@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" role="img" aria-label="gciq">
+  <style>
+    .case { fill: #17202B; }
+    .face { fill: #FFFFFF; stroke: #17202B; }
+    .mark { stroke: #17202B; }
+    .tick { stroke: #1F9D63; }
+    .hub { fill: #1F9D63; }
+    @media (prefers-color-scheme: dark) {
+      .case { fill: #E9EDF0; }
+      .face { fill: #17202B; stroke: #E9EDF0; }
+      .mark { stroke: #E9EDF0; }
+      .tick { stroke: #3DDC97; }
+      .hub { fill: #3DDC97; }
+    }
+  </style>
+  <rect class="case" x="89" y="44" width="9" height="12" rx="2.5" transform="rotate(-30 48 50)"/>
+  <rect class="case" x="89" y="44" width="9" height="12" rx="2.5" transform="rotate(30 48 50)"/>
+  <circle class="face" cx="48" cy="50" r="40" stroke-width="7.5"/>
+  <path class="mark" d="M48 16v5M82 50h-5M48 84v-5M14 50h5" stroke-width="4" stroke-linecap="round"/>
+  <path class="tick" d="M32 37 L48 53 L67 30" fill="none" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle class="hub" cx="48" cy="53" r="5.8"/>
+</svg>

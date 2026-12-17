@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks a built image before it is used or published: its system starts and has what the simulator
-# needs, the download tools and the tester's scripts, and it holds none of Garmin's files, in any
-# layer (a file added in one layer and deleted in a later one is still in the published image).
+# needs, the download tools and the tester's scripts, any user can read the licence and notices of
+# connect-iq-sdk-manager, and it holds none of Garmin's files, in any layer (a file added in one
+# layer and deleted in a later one is still in the published image).
 # With the Dockerfile, it also checks that the build downloads none of them. The SDK, the device
 # files and the fonts are fetched at run time, by the user, and never shipped in the image:
 # Garmin's Connect IQ agreement does not allow redistributing them.
@@ -50,6 +51,18 @@ if ! docker run --rm --platform linux/amd64 --entrypoint /bin/sh "$image" -c '
 	echo "all tools found"
 '; then
 	echo "the image does not start, or lacks a tool" >&2
+	status=1
+fi
+
+echo "==> connect-iq-sdk-manager's licence and notices are readable by any user"
+if ! docker run --rm --platform linux/amd64 --network none --user 65534:65534 --entrypoint /bin/sh "$image" -c '
+	set -e
+	for file in LICENSE README.md THIRD-PARTY-NOTICES; do
+		head -c 1 "/usr/share/doc/connect-iq-sdk-manager-cli/$file" > /dev/null || { echo "not readable: $file" >&2; exit 1; }
+	done
+	echo "all readable"
+'; then
+	echo "connect-iq-sdk-manager's licence or notices cannot be read by a user other than root" >&2
 	status=1
 fi
 

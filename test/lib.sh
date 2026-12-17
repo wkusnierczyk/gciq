@@ -147,6 +147,21 @@ check_garmin_free() {
 	echo "no download of Garmin's files in its history"
 }
 
+# connect-iq-sdk-manager's licence, readme and notices, which the image carries for every user,
+# can be read by a user other than root, and the tool runs for one
+check_docs_readable() {
+	run_step "image: connect-iq-sdk-manager's licence and notices are readable by any user"
+	docker run --rm --platform "$PLATFORM" --network none --user 65534:65534 --entrypoint bash "$runtime" -c '
+		set -uo pipefail
+		status=0
+		for file in LICENSE README.md THIRD-PARTY-NOTICES; do
+			path=/usr/share/doc/connect-iq-sdk-manager-cli/$file
+			if [[ -r $path ]] && head -c 1 "$path" > /dev/null; then echo "readable: $path"; else echo "not readable: $path" >&2; status=1; fi
+		done
+		connect-iq-sdk-manager version > /dev/null || { echo "connect-iq-sdk-manager does not run" >&2; status=1; }
+		exit $status' || fail "a user other than root cannot read connect-iq-sdk-manager's documents, or cannot run it"
+}
+
 # a stand-in SDK Manager folder, holding no Garmin file: a Linux SDK whose compiler prints its
 # environment and every process's, and fails, named in current-sdk.cfg by a path on another host,
 # and, given a simulator.json content, a fenix7 device with it. stand_in_folder <folder> [<simulator.json>]

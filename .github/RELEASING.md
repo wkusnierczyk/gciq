@@ -2,14 +2,16 @@
 
 A release is a version tag, `v<major>.<minor>.<patch>` (`v1.2.3`, or `v1.2.3-rc.1` for a
 pre-release). Pushing it runs `.github/workflows/release.yml`. Its first job, one run per tag,
-builds the image once, checks it (`.github/scripts/check-image.sh`: it starts, and none of
-its layers holds Garmin's files), pushes that same image to Docker Hub and GHCR as `<version>`,
-and then creates the GitHub Release for the tag, marked as a pre-release for a pre-release tag,
-with notes generated from the changes since the previous release (the README's release badge
-reads it). Its second job, one run at a time, finds the highest stable version among the tags
-and, once that version's image is in both registries, points `latest` at it and syncs the Docker
-Hub description from that version's `README.md`. A pre-release, or a fix to an older line, never
-takes `latest`.
+builds the image once, checks it (`.github/scripts/check-image.sh`: it starts, any user can
+read `connect-iq-sdk-manager`'s licence and notices, and none of its layers holds Garmin's files),
+scans it (`.github/scripts/scan-image.sh`: a critical or high
+vulnerability that has a fix stops the release), pushes that same image to Docker Hub and GHCR
+as `<version>`, and then creates the GitHub Release for the tag, marked as a pre-release for a
+pre-release tag, with notes generated from the changes since the previous release (the README's
+release badge reads it). Its second job, one run at a time, finds the highest stable version
+among the tags and, once that version's image is in both registries, points `latest` at it and
+syncs the Docker Hub description from that version's `README.md`. A pre-release, or a fix to an
+older line, never takes `latest`.
 
 ## Set up once, before the first release
 
